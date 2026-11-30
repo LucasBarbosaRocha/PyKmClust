@@ -6,6 +6,15 @@
 
 Projeto irmão: **PyMeShClust** (mesmo problema, resolvido com MeanShift). Os dois foram feitos para serem comparados.
 
+## Simulador interativo
+
+Uma página que executa o k-means passo a passo no navegador com o `hbv.fasta`: vetores de k-mers, início k-means++, iterações de Lloyd, melhor de 10 execuções e o `.clstr` final.
+
+* English: https://lucasbarbosarocha.github.io/PyKmClust/?lang=en
+* Português: https://lucasbarbosarocha.github.io/PyKmClust/?lang=pt
+
+O código da página está em `docs/` e é publicado pelo GitHub Pages. Não é o programa original rodando: é uma versão em JavaScript do mesmo algoritmo, conferida contra a implementação deste repositório.
+
 ## A ideia
 Baseado no artigo *Application of k-means clustering algorithm in grouping the DNA sequences of hepatitis B virus (HBV)*.
 
