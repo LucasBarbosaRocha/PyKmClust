@@ -62,7 +62,7 @@
     };
     this.initial = function () {
       var p = new URLSearchParams(location.search).get('lang');
-      return p === 'pt' || (!p && /^pt/i.test(navigator.language || '')) ? 'pt' : 'en';
+      return p === 'pt' ? 'pt' : 'en'; // English unless ?lang=pt
     };
   }
 
