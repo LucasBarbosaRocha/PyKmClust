@@ -1,5 +1,5 @@
 # Clustering K-means (PyKmClust)
-* Nome: Lucas Barbosa Rocha
+* Nome: Lucas Barbosa Carinhanha Rocha
 * Disciplina: Inteligência Artificial
 * Trabalho: Implementar um clustering para sequências de DNA utilizando a ideia do K-means.
 * Contato: lucas.lb.rocha@gmail.com
