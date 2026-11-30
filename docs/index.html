@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PyKmClust · k-means clustering of DNA sequences</title>
+  <meta name="description" content="Interactive walkthrough of PyKmClust: DNA sequences become k-mer frequency vectors and k-means groups them, without alignment.">
+  <meta property="og:title" content="PyKmClust · k-means clustering of DNA sequences">
+  <meta property="og:description" content="Watch k-means++ and Lloyd's iterations group hepatitis B virus sequences by k-mer composition.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='9' cy='10' r='4' fill='%232f7d55'/%3E%3Ccircle cx='13' cy='15' r='4' fill='%232f7d55'/%3E%3Ccircle cx='22' cy='20' r='4' fill='%23c07a12'/%3E%3Ccircle cx='24' cy='26' r='4' fill='%23c07a12'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="https://lucasbarbosarocha.github.io/" data-i18n="back">← Lucas B. C. Rocha</a>
+    <nav aria-label="Links">
+      <a href="https://github.com/LucasBarbosaRocha/PyKmClust" data-i18n="code">Source code</a>
+      <a href="https://lucasbarbosarocha.github.io/PyMeShClust/" data-i18n="sibling">Sibling: PyMeShClust</a>
+      <button class="lang-toggle" type="button" id="lang-toggle" lang="pt-BR" aria-label="Ver em português">PT</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p class="eyebrow" data-i18n="eyebrow">Artificial Intelligence course · Python + numpy · interactive demo</p>
+      <h1 data-i18n="title">Grouping DNA sequences with k-means, without aligning them</h1>
+      <p class="lede" data-i18n="lede">Each sequence becomes a vector with the frequency of every k-mer, and k-means splits those vectors into the number of groups you choose. This page runs the same algorithm as <code>kmeans.py</code> (k-means++ start, Lloyd iterations, best of 10 runs) on the 16 hepatitis B virus sequences of the repository.</p>
+    </section>
+
+    <section class="panel input" aria-labelledby="h-input">
+      <div class="panel-head">
+        <h2 id="h-input"><span class="num">1</span> <span data-i18n="h-input">Input</span></h2>
+      </div>
+      <div class="opts">
+        <label class="field">
+          <span data-i18n="f-data">Sequences</span>
+          <select id="dataset" class="inline">
+            <option value="hbv" data-i18n="ds-hbv">hbv.fasta (16 HBV sequences)</option>
+            <option value="custom" data-i18n="ds-custom">Paste your own FASTA</option>
+          </select>
+        </label>
+        <label class="field">
+          <span data-i18n="f-kmer">k-mer size</span>
+          <select id="kmer" class="inline">
+            <option value="2">2 (16)</option>
+            <option value="3" selected>3 (64)</option>
+            <option value="4">4 (256)</option>
+            <option value="5">5 (1024)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span data-i18n="f-k">Clusters <code>k</code>: <b class="val" id="k-out">4</b></span>
+          <input id="k" type="range" min="1" max="8" step="1" value="4">
+        </label>
+        <label class="field">
+          <span data-i18n="f-label">Score against</span>
+          <select id="label" class="inline">
+            <option value="region" data-i18n="lb-region">genome region</option>
+            <option value="genotype" data-i18n="lb-genotype">genotype</option>
+          </select>
+        </label>
+        <button id="run" class="button" type="button" data-i18n="run">Run main.py</button>
+      </div>
+      <div id="fasta-wrap" hidden>
+        <label class="field" style="margin-top:0.9rem">
+          <span data-i18n="f-fasta">FASTA (up to 120 sequences)</span>
+          <textarea id="fasta" rows="6" spellcheck="false" autocomplete="off"></textarea>
+        </label>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+
+    <section class="player" aria-label="Playback">
+      <div class="controls">
+        <button id="play" class="button" type="button" data-i18n="play">Play</button>
+        <button id="step" class="button ghost" type="button" data-i18n="step">Step</button>
+        <button id="skip" class="button ghost" type="button" data-i18n="skip">Skip stage</button>
+        <button id="restart" class="button ghost" type="button" data-i18n="restart">Restart</button>
+        <label class="speed">
+          <span data-i18n="speed">Speed</span>
+          <input id="speed" type="range" min="0" max="6" step="1" value="3">
+          <output id="speed-out">1×</output>
+        </label>
+      </div>
+      <ol class="stages" id="stages">
+        <li><span data-i18n="st-vec">k-mer vectors</span></li>
+        <li><span data-i18n="st-init">k-means++ start</span></li>
+        <li><span data-i18n="st-lloyd">Lloyd iterations</span></li>
+        <li><span data-i18n="st-runs">Best of 10 runs</span></li>
+        <li><span data-i18n="st-done">Result</span></li>
+      </ol>
+      <p class="caption" id="caption" aria-live="polite"></p>
+    </section>
+
+    <div class="stage-grid">
+      <section class="panel" aria-labelledby="h-sc">
+        <div class="panel-head">
+          <h2 id="h-sc"><span class="num">2</span> <span data-i18n="h-sc">Sequences in k-mer space</span></h2>
+          <p class="meta" data-i18n="sc-meta">2-D projection (PCA) of the vectors</p>
+        </div>
+        <svg id="scatter" class="scatter" role="img" aria-labelledby="h-sc"></svg>
+        <div class="sc-legend" id="sc-legend" aria-hidden="true"></div>
+      </section>
+
+      <section class="panel terminal-panel" aria-labelledby="h-term">
+        <div class="panel-head">
+          <h2 id="h-term"><span class="num">3</span> <span data-i18n="h-term">Terminal</span></h2>
+        </div>
+        <pre class="terminal" id="terminal" aria-live="off"></pre>
+        <dl class="stats" id="stats"></dl>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="h-heat">
+      <div class="panel-head">
+        <h2 id="h-heat"><span class="num">4</span> <span data-i18n="h-heat">k-mer frequency vectors</span></h2>
+        <p class="meta" data-i18n="heat-meta">one row per sequence, one column per k-mer; darker = more frequent</p>
+      </div>
+      <div class="ml-wrap"><svg id="heat" class="heat" role="img" aria-labelledby="h-heat"></svg></div>
+      <details class="explain">
+        <summary data-i18n="how-sum">How k-means works here</summary>
+        <div data-i18n="how-body">
+          <p>Each sequence is cut into overlapping k-mers (for k = 3: AAA, AAC, …, TTT, 64 in all) and the counts are divided by the total, so long and short sequences can be compared. Distance between two sequences is the Euclidean distance between their vectors.</p>
+          <ul>
+            <li><b>k-means++:</b> the first centroid is a random sequence; each next one is drawn with probability proportional to the squared distance to the nearest centroid already chosen, so the starts are spread out.</li>
+            <li><b>Lloyd:</b> each sequence goes to its nearest centroid; each centroid moves to the mean of its members; repeat until no sequence changes cluster.</li>
+            <li><b>Best of 10:</b> the whole thing runs 10 times from different starts and keeps the run with the lowest inertia (sum of squared distances to the centroids).</li>
+          </ul>
+          <p>The picture is a 2-D projection of the 4<sup>k</sup>-dimensional space, so points that look close may be farther apart in the real space.</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel" aria-labelledby="h-in">
+      <div class="panel-head">
+        <h2 id="h-in"><span class="num">5</span> <span data-i18n="h-in">Inertia</span></h2>
+      </div>
+      <div class="charts">
+        <div><h3 data-i18n="ch-iter">per iteration of the run shown</h3><svg id="ch-iter" class="chart" role="img" aria-labelledby="h-in"></svg></div>
+        <div><h3 data-i18n="ch-runs">final inertia of each of the 10 runs</h3><svg id="ch-runs" class="chart" role="img" aria-labelledby="h-in"></svg></div>
+      </div>
+    </section>
+
+    <section class="panel result" aria-labelledby="h-res">
+      <div class="panel-head">
+        <h2 id="h-res"><span class="num">6</span> <span data-i18n="h-res">Clusters</span></h2>
+      </div>
+      <dl class="metrics" id="metrics"></dl>
+      <div class="clusters" id="clusters"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p data-i18n="foot">Lucas Barbosa Carinhanha Rocha, Artificial Intelligence course work, based on <i>Application of k-means clustering algorithm in grouping the DNA sequences of hepatitis B virus (HBV)</i>. This page only runs in your browser; the reference implementation is the Python code in the repository.</p>
+  </footer>
+
+  <script src="hbv.js"></script>
+  <script src="seqvec.js"></script>
+  <script src="clustui.js"></script>
+  <script src="kmeans.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
